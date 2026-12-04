@@ -28,7 +28,7 @@ The summary links every public constructor, callable, method, and documented pro
 
 [Creation](#creation) · [Enum lookup](#enum-lookup) · [Snapshots and coercion](#snapshots-and-coercion) · [Properties](#properties)
 
-> Notation: MyType is a generated constructor, MyEnum is an enum, and myMember is one of its members.
+> Notation: MyType is the constructor returned by [`defineType`](#definetypename-fields-options). MyEnum is the enum returned by [`defineEnum`](#defineenumdefinitions-name), and myMember is one of its members.
 
 ### Creation
 

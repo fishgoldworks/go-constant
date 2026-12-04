@@ -2,7 +2,7 @@
   "name": "go-constant",
   "version": "2.0.0",
   "private": true,
-  "description": "Represent constants as objects with read-only values, define enums, and create reusable record types",
+  "description": "Create constant objects, define enums and build reusable record types with read-only fields.",
   "license": "MIT",
   "author": {
     "name": "fishgoldworks",

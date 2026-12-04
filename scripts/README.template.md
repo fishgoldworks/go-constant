@@ -1,6 +1,6 @@
 # Go Constant
 
-**Represent constants as objects with read-only values.**
+**Create constant objects, define enums and build reusable record types with read-only fields.**
 
 [![Source line coverage](https://img.shields.io/badge/coverage-100%25-brightgreen.svg)](#development)
 [![Documentation](https://img.shields.io/badge/docs-{{DOCS_COVERAGE}}%25-{{DOCS_COLOUR}}.svg)](docs/API.md)

@@ -28,8 +28,10 @@ declare namespace defineEnum {
   type Value = string | number;
   type Definition = Value | { readonly value: Value };
   type ReservedName = 'name' | 'members' | 'fromValue' | 'hasValue';
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type -- Detect broad Function as well as call signatures.
+  type BroadCallable = Function;
   type UnsupportedObject =
-    readonly unknown[] | ((...args: never[]) => unknown) | (abstract new (...args: never[]) => unknown);
+    readonly unknown[] | BroadCallable | ((...args: never[]) => unknown) | (abstract new (...args: never[]) => unknown);
 
   type ValidDefinitions<D> = D extends UnsupportedObject
     ? never

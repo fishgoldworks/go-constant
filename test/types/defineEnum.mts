@@ -121,6 +121,11 @@ defineEnum({ INVALID: Object.assign([], { value: 'array' }) });
 // @ts-expect-error A callable is invalid even when it has a value property.
 defineEnum({ INVALID: Object.assign(() => {}, { value: 'callable' }) });
 
+// eslint-disable-next-line @typescript-eslint/no-unsafe-function-type -- Exercise the built-in Function interface.
+declare const broadCallable: Function;
+// @ts-expect-error Function can represent a callable without an apparent call signature.
+defineEnum({ INVALID: Object.assign(broadCallable, { value: 'callable' as const }) });
+
 declare const dictionary: Record<`ENTRY_${string}`, 'one'>;
 const Dynamic = defineEnum(dictionary);
 const dynamicValue: 'one' | undefined = Dynamic.fromValue('one')?.value;

@@ -105,7 +105,12 @@ try {
     for (const file of configurations) {
       if (file.includes('bundler') && !atLeast(5, 0)) continue;
       if (file.includes('exact-optional') && !atLeast(4, 4)) continue;
-      compile(file, readConfiguration(path.join(root, 'test/types', file)));
+      const config = readConfiguration(path.join(root, 'test/types', file));
+
+      compile(file, config);
+      if (file === 'tsconfig.json' || file === 'tsconfig.edges.json') {
+        compile('NodeNext ' + file, config, { module: 'NodeNext', moduleResolution: 'NodeNext' });
+      }
     }
 
     {

@@ -22,6 +22,25 @@ test('enum names, enumeration and exact value lookups share the original members
   assert.deepEqual(defineEnum({}).members, []);
 });
 
+test('enum lookups use input values without trimming or coercion', () => {
+  const Status = defineEnum({ DRAFT: 'draft' });
+  let coercions = 0;
+  const convertible = {
+    [Symbol.toPrimitive]() {
+      coercions += 1;
+
+      return 'draft';
+    }
+  };
+
+  for (const input of [' draft ', Object('draft'), convertible]) {
+    assert.equal(Status.fromValue(input), undefined);
+    assert.equal(Status.hasValue(input), false);
+  }
+
+  assert.equal(coercions, 0);
+});
+
 test('shallow protection applies to the enum output and leaves inputs editable', () => {
   const metadata = { label: 'Before' };
   const input = { ACTIVE: { value: 'active', metadata } };

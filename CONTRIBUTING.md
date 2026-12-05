@@ -27,9 +27,9 @@ To retain a candidate for manual review or repeat a consumer check:
 
 ```sh
 npm run pack:package -- --destination artifacts
-npm run test:package -- --tarball artifacts/go-constant-2.0.0.tgz
-npm run test:package -- --tarball artifacts/go-constant-2.0.0.tgz --node /path/to/node-8.0.0
-npm run verify:all -- --tarball artifacts/go-constant-2.0.0.tgz --node /path/to/node-8.0.0
+npm run test:package -- --tarball artifacts/go-constant-2.0.1.tgz
+npm run test:package -- --tarball artifacts/go-constant-2.0.1.tgz --node /path/to/node-8.0.0
+npm run verify:all -- --tarball artifacts/go-constant-2.0.1.tgz --node /path/to/node-8.0.0
 ```
 
 `pack:package` builds fresh output, creates the candidate and reports its SHA-256 digest, also saved beside the archive as `.tgz.sha256`. It writes to the ignored `artifacts/` directory by default; `--destination` selects another directory. Packing alone does not run the full verification gate.
@@ -43,7 +43,7 @@ The release gate checks that every required npm script exists and disables npmâ€
 To install a local build in another project, use the tarball path:
 
 ```sh
-npm install /absolute/path/to/go-constant/artifacts/go-constant-2.0.0.tgz
+npm install /absolute/path/to/go-constant/artifacts/go-constant-2.0.1.tgz
 ```
 
 The private development root generates a self-contained `package/` directory. `scripts/package-layout.js` owns consumer metadata, focused import wrappers and the npm allowlist. Builds copy authored entries, declarations, runtime sources and consumer documents, and generate bundles under `package/dist/`. For a local directory dependency or link, build first and target `/absolute/path/to/go-constant/package`; ordinary root packing and publication fail with instructions to use the release workflow.

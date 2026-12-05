@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
+const { name, version } = require('../../package.json');
 
 let archiveFixture;
 
@@ -19,10 +20,7 @@ function packedFixture() {
     const source = path.join(directory, 'source');
 
     fs.mkdirSync(source);
-    fs.writeFileSync(
-      path.join(source, 'package.json'),
-      JSON.stringify({ name: 'go-constant', version: '2.0.0', files: ['index.js'] })
-    );
+    fs.writeFileSync(path.join(source, 'package.json'), JSON.stringify({ name, version, files: ['index.js'] }));
     fs.writeFileSync(path.join(source, 'index.js'), "module.exports = 'fresh packed marker';\n");
     const result = spawnSync(
       process.execPath,

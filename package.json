@@ -1,6 +1,6 @@
 {
   "name": "go-constant",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "private": true,
   "description": "Create constant objects, define enums and build reusable record types with read-only fields.",
   "license": "MIT",
@@ -10,9 +10,9 @@
   },
   "keywords": [
     "constant",
+    "enum",
     "constant properties",
-    "read-only properties",
-    "enum"
+    "read-only properties"
   ],
   "homepage": "https://github.com/fishgoldworks/go-constant",
   "repository": {

@@ -40,8 +40,12 @@ yarn add go-constant
 | Environment | Requirement |
 | --- | --- |
 | CommonJS | Node.js {{NODE_MIN_VERSION}} or later. |
-| ES modules | Native root and focused imports require Node.js 14.0.0 or later, or Node.js 12.17.0+ within 12.x. The CommonJS and ES module entry points share function identity. |
-| Browser and worker | Modern JavaScript with `Map`, `Set`, `Number.isFinite`, `Reflect.apply`, `Reflect.ownKeys`, `Object.create`, property descriptors, and `new.target`. The bundles are not ES5/Internet Explorer builds. |
+| ES modules | Node.js 14.0.0 or later, or Node.js 12.x from 12.17.0, for native root and focused imports. |
+| Browser | Browsers and workers need modern JavaScript with `Map`, `Set`, `Number.isFinite`, `Reflect.apply`, `Reflect.ownKeys`, `Object.create`, property descriptors and `new.target`. |
+
+- **Module identity.** The CommonJS and ES module entry points share function identity.
+- **Browser modules.** The `index.mjs` entry wraps CommonJS and requires a bundler for browser use.
+- **Bundle compatibility.** Internet Explorer and ES5-only engines lack features required by the bundles. The bundles support content security policies that block dynamic code generation (`eval` and `Function`).
 
 See [Development](#development) for contributor requirements.
 
@@ -98,10 +102,10 @@ Root and subpath imports share function and instance identity across CommonJS an
 
 ### Browser
 
-Both bundles expose [`goConstant`](docs/API.md#constantvalue-name) in browsers and workers.
-
 - [Minified bundle](https://cdn.jsdelivr.net/npm/{{NAME}}@{{VERSION}}/dist/go-constant.min.js)
 - [Readable bundle](https://cdn.jsdelivr.net/npm/{{NAME}}@{{VERSION}}/dist/go-constant.js)
+
+Both bundles expose [`goConstant`](docs/API.md#constantvalue-name) when loaded with a script tag.
 
 <!-- browser-distribution-example -->
 <!-- prettier-ignore -->
@@ -120,9 +124,9 @@ Both bundles expose [`goConstant`](docs/API.md#constantvalue-name) in browsers a
 </script>
 ```
 
-Both bundles are self-contained UMD files with CommonJS and AMD support. Source maps and licence notices accompany both files. Neither bundle requires dynamic code generation (`eval` or `Function`). Worker scripts can load a bundle with `importScripts()` where that browser API is available.
+Both bundles support CommonJS and AMD loaders and include source maps and licence notices.
 
-The bundles require the syntax and native APIs listed under [Runtime support](#runtime-support). Release checks run both bundles and this example in Chromium, Firefox and WebKit; they do not establish an older browser-version minimum. The package's `index.mjs` entry wraps CommonJS and requires a bundler for browser use.
+Classic workers can load either bundle with `importScripts()` and access `goConstant`.
 
 ## Common tasks
 
@@ -130,9 +134,8 @@ The bundles require the syntax and native APIs listed under [Runtime support](#r
 | Task | API |
 | --- | --- |
 | [Store a read-only value](#store-a-read-only-value) | [`Constant()`](docs/API.md#constantvalue-name) |
-| [Define statuses and other fixed choices](#define-statuses-and-other-fixed-choices) | [`defineEnum()`](docs/API.md#defineenumdefinitions-name) |
+| [Load and save a status](#load-and-save-a-status) | [`defineEnum()`](docs/API.md#defineenumdefinitions-name), [`fromValue()`](docs/API.md#myenumfromvalueinput), [`members`](docs/API.md#myenummembers), [`.value`](docs/API.md#mymembervalue) |
 | [Create records with validated fields](#create-records-with-validated-fields) | [`defineType()`](docs/API.md#definetypename-fields-options) |
-| [Build an enum from records](#build-an-enum-from-records) | [`defineType()`](docs/API.md#definetypename-fields-options), [`defineEnum()`](docs/API.md#defineenumdefinitions-name) |
 | [List the records you create](#list-the-records-you-create) | [`getInstances()`](docs/API.md#mytypegetinstances) |
 
 ### Store a read-only value
@@ -149,48 +152,32 @@ DEFAULT_PAGE_SIZE.value;                       // => 25
 DEFAULT_PAGE_SIZE.name;                        // => "Default page size"
 ```
 
-### Define statuses and other fixed choices
+### Load and save a status
 
-Each [definition key](docs/API.md#myenumkey) names a member. Here, `Status.DRAFT` holds the stored value `"draft"` along with its label and other application metadata. Pass an optional name as the second argument when other code needs to identify the enum, such as in diagnostics.
+Use [`defineEnum()`](docs/API.md#defineenumdefinitions-name) to keep a form's status values and labels together. Look up the saved status with [`fromValue()`](docs/API.md#myenumfromvalueinput), falling back to draft if the value is unknown. Build the form options from [`members`](docs/API.md#myenummembers) and save the selected member's [`.value`](docs/API.md#mymembervalue).
 
 <!-- prettier-ignore -->
 ```javascript
 import { defineEnum } from "go-constant";
 
 const Status = defineEnum({
-  DRAFT: { value: "draft", label: "Draft", editable: true },
-  PUBLISHED: { value: "published", label: "Published", editable: false },
-  ARCHIVED: { value: "archived", label: "Archived", editable: false }
-}, "Status");
+  DRAFT: { value: "draft", label: "Draft" },
+  PUBLISHED: { value: "published", label: "Published" },
+  ARCHIVED: { value: "archived", label: "Archived" }
+});
 
-const status = Status.fromValue("published");
+const saved = { status: "published" };
+const status = Status.fromValue(saved.status) || Status.DRAFT;
 const options = Status.members.map(({ value, label }) => ({ value, label }));
-const payload = { status: status.value };
 
-Status.name;                   // => "Status"
-status === Status.PUBLISHED;   // => true
-Status.hasValue("published");  // => true
-Status.fromValue("removed");   // => undefined
+// After the user chooses Archived.
+const selected = Status.ARCHIVED;
+const payload = { status: selected.value };
+
+status.label;                  // => "Published"
 options[0];                    // => { value: "draft", label: "Draft" }
-payload.status;                // => "published"
+payload.status;                // => "archived"
 ```
-
-For simple settings, use a string or finite number as shorthand. The resulting member still has a [`.value`](docs/API.md#mymembervalue) field, so adding metadata later preserves the way callers access it.
-
-<!-- prettier-ignore -->
-```javascript
-import { defineEnum } from "go-constant";
-
-const Theme = defineEnum({ LIGHT: "light", DARK: "dark", SYSTEM: "system" });
-const theme = Theme.fromValue("sepia") || Theme.SYSTEM;
-
-Theme.DARK.value;              // => "dark"
-Theme.hasValue(Theme.DARK);    // => false
-Theme.hasValue("dark");        // => true
-theme.value;                   // => "system"
-```
-
-Persist [`.value`](docs/API.md#mymembervalue) and use [`fromValue()`](docs/API.md#myenumfromvalueinput) to restore the corresponding member.
 
 ### Create records with validated fields
 
@@ -213,37 +200,7 @@ urgent.rank;                   // => 30
 Priority("urgent", NaN);       // => throws TypeError
 ```
 
-### Build an enum from records
-
-An image editor can use [`defineType()`](docs/API.md#definetypename-fields-options) for arbitrary image dimensions. Its avatar exporter uses [`defineEnum()`](docs/API.md#defineenumdefinitions-name) to offer only two standard sizes.
-
-<!-- prettier-ignore -->
-```javascript
-import { defineEnum, defineType } from "go-constant";
-
-const ImageSize = defineType("ImageSize", ["value", "width", "height"]);
-
-function pixelCount(size) {
-  return size.width * size.height;
-}
-
-// The editor also supports custom sizes.
-const banner = ImageSize("banner", 1200, 300);
-const small = ImageSize("small", 64, 64);
-const large = ImageSize("large", 256, 256);
-
-// These presets are ImageSize instances. defineEnum() requires plain objects for expanded members.
-const AvatarSize = defineEnum({
-  SMALL: { ...small },
-  LARGE: { ...large }
-}, "AvatarSize");
-
-pixelCount(banner);                        // => 360000
-pixelCount(AvatarSize.fromValue("large")); // => 65536
-AvatarSize.hasValue(banner.value);         // => false
-```
-
-Spread each selected record to pass its fields as plain data. To keep the original record and its methods, store it in a metadata field. See [record identity and freezing](docs/API.md#enum-records-identity-and-freezing) for both forms.
+To use records as enum choices, spread each record to reuse its field values in a new member or store the original instance in a metadata field. See [Enum records, identity and freezing](docs/API.md#enum-records-identity-and-freezing).
 
 ### List the records you create
 
@@ -292,7 +249,7 @@ Use [`defineEnum()`](docs/API.md#defineenumdefinitions-name) when the values are
 
 The enum, its members and its [`members`](docs/API.md#myenummembers) array are shallowly frozen. The factory copies top-level fields without modifying or freezing the input definitions. Nested metadata is shared and retains its original mutability. Duplicate values throw. Lookup compares stored values exactly, so `0` and `"0"` are distinct.
 
-The top-level key `name` is reserved for the enum's read-only, non-enumerable name. An unnamed enum has [`.name`](docs/API.md#myenumname) set to `null`. Members can still use `name` as metadata or `"name"` as a stored value.
+The top-level key [`name`](docs/API.md#myenumname) is reserved for the enum's read-only, non-enumerable name. An unnamed enum has [`.name`](docs/API.md#myenumname) set to `null`. Members can still use `name` as metadata or `"name"` as a stored value.
 
 See the [full behavioural contracts](docs/API.md#behaviour) for named inputs, validation, instance identity, lookup policies and symbol fields.
 
@@ -300,7 +257,11 @@ See the [full behavioural contracts](docs/API.md#behaviour) for named inputs, va
 
 TypeScript declarations are included; no separate `@types` package is required.
 
-Derive the member and value types from the enum. [`fromValue()`](docs/API.md#myenumfromvalueinput) accepts `unknown` and returns a member or `undefined`. A literal input narrows the possible member types, including their metadata. [`hasValue()`](docs/API.md#myenumhasvalueinput) returns `boolean`.
+Declarations describe constant wrappers, enum members and generated record constructors. [`fromValue()`](docs/API.md#myenumfromvalueinput) accepts `unknown` and returns a member or `undefined`. A literal input narrows the possible member types, including their metadata. [`hasValue()`](docs/API.md#myenumhasvalueinput) returns `boolean` without narrowing the input.
+
+To infer record field types, annotate validator inputs and return a typed tuple, or supply explicit key/value tuples. Unspecified field values default to `unknown`. TypeScript checks the arguments a [generated constructor](docs/API.md#mytypeargs) accepts. An existing record can be reused by the constructor at runtime, while TypeScript still requires its shape to match the accepted arguments.
+
+Consumer declarations require TypeScript 5.4 or later. Use Node16, NodeNext or Bundler resolution to select declarations for the corresponding module format through the package export map. The package's `index.d.ts` also declares the browser and worker global `goConstant` for scripts.
 
 <!-- prettier-ignore -->
 ```typescript
@@ -318,35 +279,36 @@ console.log(readStatusValue("published"));           // => "published"
 console.log(Status.fromValue("published")?.label);   // => "Published"
 ```
 
-Declarations require TypeScript 5.4 or newer. Annotate validator inputs and return a typed tuple, or supply explicit key/value tuples, to infer record field types. Unspecified field values default to `unknown`.
-
-TypeScript checks the arguments a [generated constructor](docs/API.md#mytypeargs) accepts. Passing an existing record back to that constructor can work at runtime and still fail type checking if the record’s shape differs from the expected arguments. See the [TypeScript examples and limitations](docs/API.md#typescript) for named inputs, validation-only hooks, coercion and optional configuration.
+See the [TypeScript examples and limitations](docs/API.md#typescript) for named inputs, validation-only hooks, coercion and optional configuration, and the [tested compiler matrix](https://github.com/fishgoldworks/go-constant/blob/master/CONTRIBUTING.md#typescript-compatibility) for compatibility coverage.
 
 ## Performance
 
-Each construction defines one protected property per declared field. Values are stored by reference, so nested objects are not cloned. Validation adds the cost of the callback you supply.
+Each construction defines one protected property per declared field. Nested objects retain their original references. Validation adds the cost of the callback you supply.
 
 Tracking keeps a strong reference to each registered record while its type remains reachable. Each [`getInstances()`](docs/API.md#mytypegetinstances) call allocates and copies a shallow array, so snapshot cost grows with the number of tracked records. Use tracking for bounded definition sets; see the [construction and registration rules](docs/API.md#mytypeargs) for the registration boundary.
 
-See the [benchmark guide](https://github.com/fishgoldworks/go-constant/blob/master/benchmarks/README.md) for reproducible comparisons and the [historical performance report](https://github.com/fishgoldworks/go-constant/blob/master/docs/performance.md) for the measurements behind the built-in wrapper optimisation. Benchmark timings are not correctness gates.
+The [benchmark guide](https://github.com/fishgoldworks/go-constant/blob/master/benchmarks/README.md) gives commands and methodology for reproducible comparisons. The [historical performance report](https://github.com/fishgoldworks/go-constant/blob/master/docs/performance.md) records the measurements behind the built-in wrapper optimisation.
 
 ## Migration
 
-Key changes when upgrading to version 2.0:
+When upgrading from 1.x to 2.0, update factory calls, instance tracking and imports, and review the stricter construction rules.
 
 - Rename [`newType()`](docs/migration.md#rename-the-record-type-factory) calls and imports to [`defineType()`](docs/API.md#definetypename-fields-options).
 - Rename the [`saveInstances`](docs/migration.md#replace-mutable-registry-access-with-snapshots) option to [`trackInstances`](docs/API.md#definetypename-fields-options).
 - For tracked types, replace [`MyType.instances`](docs/migration.md#replace-mutable-registry-access-with-snapshots) with [`MyType.getInstances()`](docs/API.md#mytypegetinstances), which returns a fresh snapshot.
-- Review [type configuration](docs/migration.md#capture-valid-configuration-when-defining-a-type), which is now validated and captured when the type is defined.
-- Account for the included declarations, which require TypeScript 5.4 or newer. See the [TypeScript upgrade guidance](docs/migration.md#use-public-imports-and-included-declarations).
+- Update [type configuration](docs/migration.md#capture-valid-configuration-when-defining-a-type) to use valid fields and options. The factory validates and captures configuration when the type is defined.
+- Update [validators](docs/API.md#validation-and-normalisation) to throw on rejection and return an array or `undefined` on success.
+- Replace factory calls that initialise an explicit receiver with a normal factory call or construction with `new`. Review the [instance reuse rules](docs/migration.md#review-instance-reuse-and-explicit-receivers) if you pass an existing instance with additional arguments.
+- Update code that enumerates configured [`valueOf()`](docs/API.md#instancevalueof) methods or assigns to [`Constant.defineType`](docs/API.md#constantdefinetype). Configured coercion methods are now non-enumerable and the attached factory is protected.
+- Use TypeScript 5.4 or later with the included declarations and review the [TypeScript upgrade guidance](docs/migration.md#use-public-imports-and-included-declarations) for previously untyped consumers.
 - Replace internal deep imports with [supported public entry points](docs/migration.md#use-public-imports-and-included-declarations).
 - Replace the browser and worker global [`Constant`](docs/API.md#constantvalue-name) with [`goConstant`](docs/API.md#constantvalue-name).
 
-See the [1.x migration guide](docs/migration.md) for the complete changes and upgrade examples.
+See the [migration guide from 1.x to 2.0](docs/migration.md) for the complete changes and upgrade examples.
 
 ## Development
 
-Development uses npm on Node.js 22.16.0 or later within Node 22, or Node.js 24 or later. It uses TypeScript {{TYPESCRIPT}}. See [Runtime support](#runtime-support) for consumer requirements.
+Use npm for development. Contributor tools require Node.js 22.16.0 or later within Node 22, or Node.js 24 or later, and use the pinned TypeScript {{TYPESCRIPT}} compiler. See [Runtime support](#runtime-support) for consumer requirements.
 
 ```sh
 npm ci
@@ -354,19 +316,31 @@ npm run build
 npm test
 ```
 
-Edit `scripts/README.template.md` and `scripts/API.template.md`. `npm run build` regenerates `README.md` and `docs/API.md`, then assembles the consumer package under `package/`, including the browser bundles in `package/dist/`. Use `npm run docs` for documentation-only updates and `npm run pack:package` to create a local candidate.
+Edit `scripts/README.template.md` and `scripts/API.template.md`. `npm run build` regenerates `README.md` and `docs/API.md`, then assembles the consumer package under `package/`, including the browser bundles in `package/dist/`. Use `npm run docs` for documentation-only updates.
 
-Run `npm run verify -- --node /path/to/node-8.0.0` with an exact Node.js 8.0.0 consumer executable. The gate checks documentation, source coverage, declarations, build recovery, distribution artefacts, tooling and installed-package consumers. `npm run verify:all -- --node /path/to/node-8.0.0` adds Chromium, Firefox and WebKit checks against that same packed candidate. Install the test browsers once with `npx --no-install playwright install chromium firefox webkit` after `npm ci`; see the development guide for platform setup.
+Pass an exact Node.js 8.0.0 consumer executable to both verification commands. Install the Playwright browsers after `npm ci` to run the browser gate.
 
-See the [development guide](https://github.com/fishgoldworks/go-constant/blob/master/CONTRIBUTING.md) for release candidates, local installation, build recovery and check responsibilities. The coverage badge reports executable source-line coverage; the docs badge reports checked public API reference coverage. Neither guarantees correctness for every input.
+```sh
+npm run verify -- --node /path/to/node-8.0.0
+npx --no-install playwright install chromium firefox webkit
+npm run verify:all -- --node /path/to/node-8.0.0
+```
+
+`npm run verify` checks lint, formatting, generated documentation, source coverage, declarations, build recovery, package contents, tooling, targeted mutations and installed consumers. `npm run verify:all` adds Chromium, Firefox and WebKit checks against the same archive, including the browser bundles and README example.
+
+Use `npm run pack:package` to create a local candidate in `artifacts/` and install that tarball in a separate consumer project.
+
+The coverage badge measures executable source-line coverage. The documentation badge measures public API reference coverage.
+
+See the [development guide](https://github.com/fishgoldworks/go-constant/blob/master/CONTRIBUTING.md) for browser setup, local installation, retained candidates and build recovery.
 
 ## Further reading
 
-- [Full API documentation](docs/API.md)
-- [Development guide](https://github.com/fishgoldworks/go-constant/blob/master/CONTRIBUTING.md)
-- [Changelog](CHANGELOG.md)
-- [Test coverage guide](https://github.com/fishgoldworks/go-constant/blob/master/docs/test-coverage.md)
-- [Historical performance report](https://github.com/fishgoldworks/go-constant/blob/master/docs/performance.md)
+- [Full API documentation](docs/API.md) covers signatures, parameters, return values, errors and examples.
+- [Changelog](CHANGELOG.md) records release changes.
+- [Development guide](https://github.com/fishgoldworks/go-constant/blob/master/CONTRIBUTING.md) covers local installation, build recovery and verification.
+- [Test coverage guide](https://github.com/fishgoldworks/go-constant/blob/master/docs/test-coverage.md) explains the tested scenarios and their limitations.
+- [Historical performance report](https://github.com/fishgoldworks/go-constant/blob/master/docs/performance.md) records benchmark measurements and the changes they informed.
 
 ## Licence
 

@@ -4,7 +4,7 @@
 
 [← Back to README](../README.md)
 
-[Version 2.0.0](../CHANGELOG.md)
+[Version 2.0.1](../CHANGELOG.md)
 
 Full signatures, parameters, return values, errors, examples and behavioural contracts. See the [README](../README.md) for installation, usage and development.
 
@@ -28,7 +28,7 @@ The summary links every public constructor, callable, method, and documented pro
 
 [Creation](#creation) · [Enum lookup](#enum-lookup) · [Snapshots and coercion](#snapshots-and-coercion) · [Properties](#properties)
 
-> Notation: MyType is the constructor returned by [`defineType`](#definetypename-fields-options). MyEnum is the enum returned by [`defineEnum`](#defineenumdefinitions-name), and myMember is one of its members.
+> Notation: [MyType](#mytypeargs) is the constructor returned by [`defineType`](#definetypename-fields-options). MyEnum is the enum returned by [`defineEnum`](#defineenumdefinitions-name), and myMember is one of its members.
 
 ### Creation
 
@@ -81,13 +81,13 @@ The summary links every public constructor, callable, method, and documented pro
 
 ### `Constant(value?, name?)`
 
-Represents a constant as an object with a read-only [`.value`](#instancevalue) field. The optional display name is stored in a read-only [`.name`](#instancename) field. Referenced objects retain their original mutability. New wrappers are extensible. A factory call with exactly one existing [`Constant`](#constantvalue-name) returns that instance. Extra arguments do not become fields.
+Represents a constant as an object with a read-only [`.value`](#instancevalue) field. The optional display name is stored in a read-only [`.name`](#instancename) field. Referenced objects retain their original mutability. New wrappers are extensible. A factory call with exactly one existing `Constant` returns that instance. Extra arguments do not become fields.
 
-The named and default root exports and the focused `go-constant/Constant` entry all refer to the same callable. CommonJS callers can also destructure the named [`Constant`](#constantvalue-name) property from the root export.
+The named and default root exports and the focused `go-constant/Constant` entry all refer to the same callable. CommonJS callers can also destructure the named `Constant` property from the root export.
 
-In browser and worker scripts, [`goConstant`](#constantvalue-name) and [`goConstant.Constant`](#constantvalue-name) call the same function.
+In browser and worker scripts, `goConstant` and `goConstant.Constant` call the same function.
 
-**Construction:** [`new Constant(value?, name?)`](#constantvalue-name) uses the same parameters and always creates a fresh wrapper.
+**Construction:** `new Constant(value?, name?)` uses the same parameters and always creates a fresh wrapper.
 
 **Parameters**
 
@@ -123,7 +123,7 @@ new Constant(red) === red;                  // => false
 
 Creates a reusable constructor for records with read-only declared fields. Call the returned function with or without `new` to create records. The named ES module export and destructured CommonJS member are the same function.
 
-Also available as [`Constant.defineType()`](#constantdefinetype) on the callable export and [`goConstant.defineType()`](#definetypename-fields-options) in browser scripts.
+Also available as [`Constant.defineType()`](#constantdefinetype) on the callable export and `goConstant.defineType()` in browser scripts.
 
 **Parameters**
 
@@ -137,7 +137,7 @@ Also available as [`Constant.defineType()`](#constantdefinetype) on the callable
 | `options.valueOf?` | Declared field key, function, or nullish | None | Selects a field or defines a coercion method. |
 | `options.trackInstances?` | `boolean` | `false` | Set to `true` to retain this type’s records in memory. Read a fresh snapshot with [`MyType.getInstances()`](#mytypegetinstances). |
 
-**Returns:** `Function` — `(...args) => I`. A record constructor that also supports [`new MyType(...args)`](#mytypeargs), with read-only [`name`](#constantname) and [`getInstances`](#mytypegetinstances) properties. Its TypeScript type is [`Constant.Type`](#mytypeargs).
+**Returns:** `Function` — `(...args) => I`. A record constructor that also supports [`new MyType(...args)`](#mytypeargs), with read-only [`name`](#constantname) and [`getInstances`](#mytypegetinstances) properties. Its TypeScript type is [`Constant.Type`](#instance-identity-and-typing-limitations).
 
 **Errors:** Invalid schema, options, selectors, or callback types throw `TypeError` at definition. Unknown own option keys, including symbols and non-enumerable keys, are rejected before any option accessor is evaluated. Arrays and non-object options are rejected; inherited keys are ignored. User conversion and accessor errors propagate. Native async and generator validators are rejected when their kind can be identified at definition time.
 
@@ -168,7 +168,7 @@ high.rank;     // => 30
 
 Creates a record by matching arguments to the read-only fields in the order you listed them. If the only argument is an existing instance of the same type, the factory returns that instance.
 
-**Construction:** [`new MyType(...args)`](#mytypeargs) uses the same arguments and always creates a fresh record.
+**Construction:** `new MyType(...args)` uses the same arguments and always creates a fresh record.
 
 **Parameters**
 
@@ -214,9 +214,9 @@ An expanded member uses a plain object, such as an object literal or an object c
 
 The factory makes shallow copies. It freezes the returned enum object, each member and the member array without modifying or freezing the input objects. Nested values and functions keep their identity and original mutability. The factory does not call or bind metadata functions. Later JavaScript operations may invoke function-valued `toJSON`, `toString` or `valueOf` metadata during serialisation or coercion.
 
-Spread a [`defineType()`](#definetypename-fields-options) record to copy its fields, or select the fields you want to include. Supply a string or finite number as the member’s [`.value`](#mymembervalue). To preserve the original instance and its methods, store it in a metadata field. See [record identity and freezing](#enum-records-identity-and-freezing) for examples, or [Build an enum from records](../README.md#build-an-enum-from-records) for a lookup example.
+To use records created by [`defineType()`](#definetypename-fields-options), see [Enum records, identity and freezing](#enum-records-identity-and-freezing).
 
-**Returns** a frozen enum object with named members and the non-enumerable [`name`](#myenumname), [`members`](#myenummembers), [`fromValue`](#myenumfromvalueinput) and [`hasValue`](#myenumhasvalueinput) properties. Each call creates independent member objects, even when enum names match. The CommonJS root exposes the same factory as [`Constant.defineEnum()`](#defineenumdefinitions-name), and browser scripts can call [`goConstant.defineEnum()`](#defineenumdefinitions-name).
+**Returns** a frozen enum object with named members and the non-enumerable [`name`](#myenumname), [`members`](#myenummembers), [`fromValue`](#myenumfromvalueinput) and [`hasValue`](#myenumhasvalueinput) properties. Each call creates independent member objects, even when enum names match. The CommonJS root exposes the same factory as `Constant.defineEnum()`, and browser scripts can call `goConstant.defineEnum()`.
 
 **Errors**
 
@@ -268,7 +268,7 @@ Status.fromValue(Status.DRAFT);              // => undefined
 
 **Notes**
 
-In TypeScript, a literal input to [`fromValue()`](#myenumfromvalueinput) narrows the possible member types. If only the `PUBLISHED` member has a `label`, `Status.fromValue("published")?.label` can read it directly. An `unknown` input can match any member.
+In TypeScript, a literal input to `fromValue()` narrows the possible member types. If only the `PUBLISHED` member has a `label`, `Status.fromValue("published")?.label` can read it directly. An `unknown` input can match any member.
 
 ---
 
@@ -327,7 +327,7 @@ Untracked('A');
 Untracked.getInstances();      // => throws Error
 ```
 
-**Notes:** Editing a snapshot leaves the registry intact. Call [`getInstances()`](#mytypegetinstances) again to include later registrations. The protected method is non-enumerable, non-writable, and non-configurable. Tracking retains strong references while the type remains reachable. Since 2.0.0.
+**Notes:** Editing a snapshot leaves the registry intact. Call `getInstances()` again to include later registrations. The protected method is non-enumerable, non-writable, and non-configurable. Tracking retains strong references while the type remains reachable. Since 2.0.0.
 
 ---
 
@@ -371,19 +371,19 @@ A default wrapper's optional display name. It is an own, enumerable, non-writabl
 
 ### `Constant.name`
 
-[`Constant.name`](#constantname) is `'Constant'`. A generated constructor's [`MyType.name`](#constantname) is the name supplied to [`defineType()`](#definetypename-fields-options), converted to a string; a nullish name defaults to `'ConstantType'`. Both name properties are read-only and non-configurable.
+`Constant.name` is `'Constant'`. A generated constructor's `MyType.name` is the name supplied to [`defineType()`](#definetypename-fields-options), converted to a string; a nullish name defaults to `'ConstantType'`. Both name properties are read-only and non-configurable.
 
 ---
 
 ### `Constant.prototype`
 
-[`Constant.prototype`](#constantprototype) is the prototype shared by [`Constant`](#constantvalue-name) instances and defines their [`valueOf()`](#instancevalueof) method. Each generated constructor has its own prototype, which defines [`valueOf()`](#instancevalueof) when coercion is configured and otherwise inherits `Object.prototype.valueOf()`. Declared fields are initialized on individual instances. Add methods to a prototype to share them across its instances.
+`Constant.prototype` is the prototype shared by [`Constant`](#constantvalue-name) instances and defines their [`valueOf()`](#instancevalueof) method. Each generated constructor has its own prototype, which defines [`valueOf()`](#instancevalueof) when coercion is configured and otherwise inherits `Object.prototype.valueOf()`. Declared fields are initialized on individual instances. Add methods to a prototype to share them across its instances.
 
 ---
 
 ### `Constant.defineType`
 
-The enumerable, non-writable, non-configurable [`Constant.defineType`](#constantdefinetype) property is the [`defineType`](#definetypename-fields-options) function. It is also available as an ES module named export.
+The enumerable, non-writable, non-configurable `Constant.defineType` property is the [`defineType`](#definetypename-fields-options) function. It is also available as an ES module named export.
 
 ---
 
@@ -409,7 +409,7 @@ The optional descriptive name of the enum, stored in a read-only, non-enumerable
 
 ### `myMember.value`
 
-An own, enumerable, read-only string or finite number. Use [`.value`](#mymembervalue) for persistence, explicit comparisons and API payloads. Resolve persisted values with [`fromValue()`](#myenumfromvalueinput). For a numeric HTML form, convert at the form boundary. If the enum has both `0` and `"0"`, use distinct encodings to keep them separate.
+An own, enumerable, read-only string or finite number. Use `.value` for persistence, explicit comparisons and API payloads. Resolve persisted values with [`fromValue()`](#myenumfromvalueinput). For a numeric HTML form, convert at the form boundary. If the enum has both `0` and `"0"`, use distinct encodings to keep them separate.
 
 ## Behaviour
 
@@ -534,38 +534,40 @@ Each call returns a **new shallow array**, retaining the original instance refer
 
 ### Enum records, identity and freezing
 
-Spread a record into a plain object to use its fields as an expanded definition. Give the plain object its own enumerable [`.value`](#mymembervalue) field containing a string or finite number. [`defineEnum()`](#defineenumdefinitions-name) copies those fields into a new, shallowly frozen member.
+Spread a record into a plain object to use its fields as an expanded definition. Give the plain object its own enumerable [`.value`](#mymembervalue) field containing a string or finite number. [`defineEnum()`](#defineenumdefinitions-name) creates a new, shallowly frozen member that reuses the field values. Any object stored as a field value keeps its identity and mutability. Store the record in a metadata field to retain the original instance and its methods.
 
 <!-- prettier-ignore -->
 ```javascript
 import { defineEnum, defineType } from "go-constant";
 
-const Fruit = defineType("Fruit", ["value", "label"]);
-const apple = Fruit("apple", "Apple");
-const banana = Fruit("banana", "Banana");
+const Fruit = defineType("Fruit", ["value", "label", "details"]);
+const apple = Fruit("apple", "Apple", { colour: "red" });
+const banana = Fruit("banana", "Banana", { colour: "yellow" });
 
 const Fruits = defineEnum({ APPLE: { ...apple }, BANANA: { ...banana } }, "Fruit");
 
-Fruits.APPLE.label;                 // => "Apple"
-Fruits.APPLE === apple;             // => false
-Fruits.APPLE instanceof Fruit;      // => false
-Object.isFrozen(Fruits);            // => true
-Object.isFrozen(Fruits.APPLE);      // => true
-Object.isFrozen(Fruits.members);    // => true
-Object.isFrozen(apple);             // => false
+Fruits.APPLE.label;                      // => "Apple"
+Fruits.fromValue("banana").label;        // => "Banana"
+Fruits.APPLE.details === apple.details;  // => true
+Fruits.APPLE === apple;                  // => false
+Fruits.APPLE instanceof Fruit;           // => false
+Object.isFrozen(Fruits);                 // => true
+Object.isFrozen(Fruits.APPLE);           // => true
+Object.isFrozen(Fruits.members);         // => true
+Object.isFrozen(apple);                  // => false
 
 const Favorites = defineEnum({
   APPLE: { value: apple.value, fruit: apple },
   BANANA: { value: banana.value, fruit: banana }
 }, "Favorites");
 
-Favorites.APPLE.fruit === apple;          // => true
-Favorites.APPLE.fruit instanceof Fruit;   // => true
-Object.isFrozen(Favorites.APPLE);         // => true
-Object.isFrozen(Favorites.APPLE.fruit);   // => false
+Favorites.APPLE.fruit === apple;         // => true
+Favorites.APPLE.fruit instanceof Fruit;  // => true
+Object.isFrozen(Favorites.APPLE);        // => true
+Object.isFrozen(Favorites.APPLE.fruit);  // => false
 ```
 
-Store a record in a metadata field when you need to retain the original instance and its methods. Freezing is shallow: the metadata field holds the same record, whose declared fields remain read-only and whose nested values retain their original mutability.
+The original record’s declared fields remain read-only when accessed through metadata.
 
 ### Enum-like definitions
 
@@ -591,7 +593,7 @@ console.log(Days.SUNDAY.valueOf());      // => 7
 console.log(Day.getInstances().length);  // => 7
 ```
 
-The member table is frozen, but `Day(...)` can still create additional records, and duplicate values are allowed. This does not create a finite enum or a canonical lookup by number/name. A separate table also avoids collisions with constructor statics such as `name`, `prototype` and [`getInstances`](#mytypegetinstances).
+The member table is frozen, but `Day(...)` can still create additional records, and duplicate values are allowed. This does not create a finite enum or a canonical lookup by number/name. A separate table also avoids collisions with constructor statics such as [`name`](#constantname), [`prototype`](#constantprototype) and [`getInstances`](#mytypegetinstances).
 
 ### Existing instances and explicit construction
 
@@ -794,7 +796,7 @@ copied object, not `12`. No additional class, symbol or method is exported or
 installed at runtime.
 
 Generated types expose only their **constructor input tuple**, not a universal
-`MyType(instance)` overload. Their structural output shapes cannot prove that two
+[`MyType(instance)`](#mytypeargs) overload. Their structural output shapes cannot prove that two
 values came from the same generated constructor. Thus a string-input `Category`
 rejects `Category(category)` during type checking, even though exact-instance
 reuse still works in JavaScript. Keep the instance directly when you already have
@@ -806,7 +808,7 @@ mutation, separately loaded copies, and operations whose declared types retain
 identity despite copying (for example `Object.assign`) can defeat static identity
 modelling. Do not use type compatibility to bypass boundary validation.
 
-[`Constant.Value<T>`](#instance-identity-and-typing-limitations) is the wrapper type for CommonJS/namespace use; ESM consumers can also `import type { Value, Type } from "go-constant"`. [`Constant.Type`](#mytypeargs) and [`Constant.DefineType`](#definetypename-fields-options) describe the generated constructor and factory types. These are declaration-only names, not properties exported by the runtime [`Constant`](#constantvalue-name) function. The declarations distinguish wrappers from plain structural lookalikes and object-spread copies. Generated record types are still structural, not nominally unique per [`defineType()`](#definetypename-fields-options) invocation: identical record shapes do not prove identical runtime constructors.
+`Constant.Value<T>` is the wrapper type for CommonJS/namespace use; ESM consumers can also `import type { Value, Type } from "go-constant"`. `Constant.Type` and `Constant.DefineType` describe the generated constructor and factory types. These are declaration-only names, not properties exported by the runtime [`Constant`](#constantvalue-name) function. The declarations distinguish wrappers from plain structural lookalikes and object-spread copies. Generated record types are still structural, not nominally unique per [`defineType()`](#definetypename-fields-options) invocation: identical record shapes do not prove identical runtime constructors.
 
 ### Optional configuration and inferred fields
 

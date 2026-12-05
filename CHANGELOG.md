@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.0.1
+
+### Fixed
+
+- TypeScript now rejects callable [`defineEnum`](docs/API.md#defineenumdefinitions-name) member definitions typed as `Function`, even if they have a `value` property. Use a plain data object for a member with metadata.
+
+### Changed
+
+- Clarified the package description and the API reference notation for generated types and enum members.
+
 ## 2.0.0
 
 See the [1.x migration guide](docs/migration.md) before upgrading.

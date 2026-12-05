@@ -10,9 +10,10 @@ const zlib = require('node:zlib');
 const { spawnSync } = require('node:child_process');
 const { test } = require('node:test');
 const packedFixture = require('../helpers/packed-fixture');
+const { name, version } = require('../../package.json');
 
 const source = fs.readFileSync(path.resolve(__dirname, '../../scripts/pack-package.js'), 'utf8');
-const filename = 'go-constant-2.0.0.tgz';
+const filename = name + '-' + version + '.tgz';
 const digest = (value) => crypto.createHash('sha256').update(value).digest('hex');
 
 function fixture(t, options = {}) {
@@ -28,11 +29,8 @@ function fixture(t, options = {}) {
 
   fs.mkdirSync(packageRoot);
   fs.mkdirSync(destination);
-  fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ name: 'go-constant', version: '2.0.0' }));
-  fs.writeFileSync(
-    path.join(packageRoot, 'package.json'),
-    JSON.stringify({ name: 'go-constant', version: '2.0.0', files: ['index.js'] })
-  );
+  fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ name, version }));
+  fs.writeFileSync(path.join(packageRoot, 'package.json'), JSON.stringify({ name, version, files: ['index.js'] }));
   fs.writeFileSync(path.join(packageRoot, 'index.js'), "module.exports = 'old marker';\n");
   const tarball = path.join(destination, filename);
   const previous = Buffer.from('previous candidate');
@@ -376,8 +374,13 @@ for (const mode of [
 
         if (mode === 'wrong-package')
           bytes = zlib.gzipSync(zlib.gunzipSync(bytes).toString('utf8').replace('go-constant', 'no-constant'));
-        if (mode === 'wrong-version')
-          bytes = zlib.gzipSync(zlib.gunzipSync(bytes).toString('utf8').replace('2.0.0', '1.0.0'));
+        if (mode === 'wrong-version') {
+          // Keep the manifest size intact so the archive fails on its version.
+          const wrongVersion = version.replace(/^\d/, (digit) => String((Number(digit) + 1) % 10));
+
+          bytes = zlib.gzipSync(zlib.gunzipSync(bytes).toString('utf8').replace(version, wrongVersion));
+        }
+
         fs.writeFileSync(path.join(output, filename), bytes);
         const report = mode === 'wrong-inventory' ? { ...packed.report, files: [{ path: 'index.js' }] } : packed.report;
 
